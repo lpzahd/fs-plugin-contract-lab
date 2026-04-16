@@ -1,0 +1,69 @@
+// 组件类型定义
+const componentTypes = {
+  text: {
+    name: '文本',
+    defaultProps: {
+      type: 'text',
+      width: 200,
+      height: 56,
+      content: '请输入文本',
+      fontSize: 14,
+      fontWeight: 'normal',
+      textAlign: 'left'
+    },
+    icon: 'Document'
+  },
+  image: {
+    name: '图片',
+    defaultProps: {
+      type: 'image',
+      width: 150,
+      height: 150,
+      src: '',
+      recordId: null
+    },
+    icon: 'Picture'
+  },
+  fieldTextContainer: {
+    name: '字段文本',
+    defaultProps: {
+      type: 'fieldTextContainer',
+      width: 400,
+      height: 150,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: []
+          }
+        ]
+      },
+      fontSize: 14,
+      fontWeight: 'normal',
+      textAlign: 'left'
+    },
+    icon: 'Document'
+  }
+}
+
+// 获取所有组件类型
+export const getAllComponentTypes = () => {
+  return Object.keys(componentTypes).map(key => ({
+    type: key,
+    name: componentTypes[key].name,
+    icon: componentTypes[key].icon
+  }))
+}
+
+// 获取组件默认属性
+export const getComponentDefaultProps = (type) => {
+  return componentTypes[type]?.defaultProps || {}
+}
+
+// 检查组件类型是否存在
+export const isValidComponentType = (type) => {
+  return !!componentTypes[type]
+}
+
+export default componentTypes
