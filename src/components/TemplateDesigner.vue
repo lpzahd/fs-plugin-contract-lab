@@ -26,8 +26,12 @@
     </div>
 
     <div class="designer-content-wrapper">
+      <div class="sidebar-collapse-btn sidebar-collapse-btn-left" :class="{ 'is-collapsed': leftPanelCollapsed }" @click="leftPanelCollapsed = !leftPanelCollapsed" title="折叠组件库" v-show="!isPreviewMode">
+        <el-icon class="collapse-icon"><CaretLeft /></el-icon>
+      </div>
       <div class="designer-main">
-        <div class="component-panel" v-show="!isPreviewMode">
+        <div class="component-panel" :class="{ 'panel-collapsed': leftPanelCollapsed }" v-show="!isPreviewMode">
+          <div class="panel-content">
           <h4>组件库</h4>
           <div class="component-list">
             <div 
@@ -57,31 +61,34 @@
               <span>{{ field.name }}</span>
             </div>
           </div>
+          </div>
         </div>
 
         <div class="template-canvas-container">
-          <div class="page-tabs-container">
-            <div style="flex: 1; overflow: hidden;">
-              <el-tabs
-                v-model="currentPageIndex"
-                type="card"
-                class="demo-tabs"
-                closable
-                scrollable
-                @tab-remove="deletePage"
-                @tab-click="handleTabClick"
-              >
-                <el-tab-pane
-                  v-for="(page, index) in pages"
-                  :key="page.id"
-                  :label="`页面 ${index + 1}`"
-                  :name="index"
-                />
-              </el-tabs>
+          <div class="collapse-bar">
+            <div class="page-tabs-container">
+              <div style="flex: 1; overflow: hidden;">
+                <el-tabs
+                  v-model="currentPageIndex"
+                  type="card"
+                  class="demo-tabs"
+                  closable
+                  scrollable
+                  @tab-remove="deletePage"
+                  @tab-click="handleTabClick"
+                >
+                  <el-tab-pane
+                    v-for="(page, index) in pages"
+                    :key="page.id"
+                    :label="`页面 ${index + 1}`"
+                    :name="index"
+                  />
+                </el-tabs>
+              </div>
+              <el-button size="small" circle @click="addPage" style="margin-left: 10px; flex-shrink: 0;">
+                <el-icon><Plus /></el-icon>
+              </el-button>
             </div>
-            <el-button size="small" circle @click="addPage" style="margin-left: 10px; flex-shrink: 0;">
-              <el-icon><Plus /></el-icon>
-            </el-button>
           </div>
           <TemplateCanvas
             ref="templateCanvasRef"
@@ -95,7 +102,8 @@
           />
         </div>
 
-        <div class="property-panel" v-show="!isPreviewMode">
+        <div class="property-panel" :class="{ 'panel-collapsed': rightPanelCollapsed }" v-show="!isPreviewMode">
+          <div class="panel-content">
           <div v-if="selectedComponent" class="property-content">
             <h4>属性设置</h4>
             <el-form label-position="top" label-width="100%" size="small">
@@ -135,7 +143,11 @@
           <div v-else class="property-empty">
             请选择一个组件进行编辑
           </div>
+          </div>
         </div>
+      </div>
+      <div class="sidebar-collapse-btn sidebar-collapse-btn-right" :class="{ 'is-collapsed': rightPanelCollapsed }" @click="rightPanelCollapsed = !rightPanelCollapsed" title="折叠属性面板" v-show="!isPreviewMode">
+        <el-icon class="collapse-icon"><CaretRight /></el-icon>
       </div>
     </div>
   </div>
@@ -161,6 +173,8 @@ const scale = ref(1)
 const draggingData = ref(null)
 const currentTemplateId = ref(null)
 const isPreviewMode = ref(false)
+const leftPanelCollapsed = ref(false)
+const rightPanelCollapsed = ref(false)
 const pages = ref([
   {
     id: Date.now().toString(),
@@ -278,6 +292,16 @@ watch(() => isPreviewMode.value, (newVal) => {
     }
   }, 0);
 })
+
+// 监听面板折叠状态变化，更新画布大小
+watch([leftPanelCollapsed, rightPanelCollapsed], () => {
+  // 使用 setTimeout 确保 DOM 已经更新
+  setTimeout(() => {
+    if (templateCanvasRef.value) {
+      templateCanvasRef.value.updateContainerWidth()
+    }
+  }, 350) // 等待过渡动画完成
+}, { flush: 'post' })
 
 // 表选择相关变量
 const tables = ref([])
@@ -584,10 +608,10 @@ defineExpose({
 }
 
 .page-tabs-container {
+  flex: 1;
   display: flex;
   align-items: center;
-  margin-top: 1px;
-  margin-bottom: 2px;
+  min-width: 0;
 }
 
 .demo-tabs {
@@ -602,6 +626,7 @@ defineExpose({
   flex: 1;
   width: 100%;
   overflow: auto;
+  position: relative;
 }
 
 .designer-main {
@@ -611,13 +636,85 @@ defineExpose({
   min-height: 100%;
 }
 
+.sidebar-collapse-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.95);
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100;
+  transition: all 0.2s ease;
+  color: #a0a0a0;
+  pointer-events: auto;
+}
+
+.sidebar-collapse-btn:hover {
+  background: #ffffff;
+  color: #409eff;
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.15);
+}
+
+.sidebar-collapse-btn .collapse-icon {
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-collapse-btn.is-collapsed .collapse-icon {
+  transform: rotate(180deg);
+}
+
+.sidebar-collapse-btn-left {
+  border-radius: 0 3px 3px 0;
+  border-left: none;
+  left: 0;
+}
+
+.sidebar-collapse-btn-left.is-collapsed {
+  left: 0;
+}
+
+.sidebar-collapse-btn-right {
+  border-radius: 3px 0 0 3px;
+  border-right: none;
+  right: 0;
+}
+
+.sidebar-collapse-btn-right.is-collapsed {
+  right: 0;
+}
+
 .component-panel {
-  width: 140px;
+  width: 120px;
   border-right: 1px solid #e0e0e0;
   background: white;
-  padding: 12px;
+  padding: 8px;
   overflow-y: auto;
   flex-shrink: 0;
+  position: relative;
+  transition: width 0.3s ease;
+}
+
+.component-panel.panel-collapsed {
+  width: 36px;
+  padding: 8px 4px;
+}
+
+.component-panel.panel-collapsed .panel-content {
+  display: none;
+}
+
+.component-panel.panel-collapsed {
+  width: 0;
+  padding: 0;
+  border-right: none;
+  overflow: hidden;
 }
 
 .template-canvas-container {
@@ -626,13 +723,22 @@ defineExpose({
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 20px;
   min-width: 0;
 }
 
 .template-canvas-container > * {
   max-width: 794px;
   width: 100%;
+}
+
+.collapse-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 794px;
+  margin-top: 1px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
 }
 
 
@@ -722,12 +828,36 @@ defineExpose({
 }
 
 .property-panel {
-  width: 140px;
+  width: 120px;
   border-left: 1px solid #e0e0e0;
   background: white;
-  padding: 12px;
+  padding: 8px;
   overflow-y: auto;
   flex-shrink: 0;
+  position: relative;
+  transition: width 0.3s ease;
+}
+
+.property-panel.panel-collapsed .panel-content {
+  display: none;
+}
+
+.property-panel.panel-collapsed {
+  width: 0;
+  padding: 0;
+  border-left: none;
+  overflow: hidden;
+}
+
+.panel-content {
+  transition: opacity 0.3s ease;
+}
+
+.page-tabs-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .property-content h4 {
@@ -807,7 +937,4 @@ defineExpose({
   line-height: 24px;
 }
 
-/* 移除媒体查询，确保布局始终水平排列 */
-
-/* 移除媒体查询，确保布局始终水平排列 */
 </style>

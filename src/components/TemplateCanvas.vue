@@ -255,7 +255,8 @@ defineExpose({
   setDraggingData,
   addComponent,
   clearCanvas,
-  selectedComponent
+  selectedComponent,
+  updateContainerWidth
 })
 </script>
 
