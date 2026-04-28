@@ -33,6 +33,9 @@ export const FieldNode = Node.create({
       fieldValue: {
         default: '',
       },
+      underline: {
+        default: false,
+      },
     }
   },
 

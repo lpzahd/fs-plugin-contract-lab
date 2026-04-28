@@ -5,7 +5,8 @@
     :class="{ 
       'is-selected': selected, 
       'is-dragging': isDragging,
-      'has-value': hasFieldValue
+      'has-value': hasFieldValue,
+      'has-underline': hasUnderline
     }"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
@@ -37,6 +38,16 @@ const hasFieldValue = computed(() => {
   return Boolean(props.node.attrs.fieldValue)
 })
 
+// 获取下划线属性
+const underline = computed(() => {
+  return props.node.attrs.underline || false
+})
+
+// 判断是否显示下划线
+const hasUnderline = computed(() => {
+  return underline.value && hasFieldValue.value
+})
+
 // 计算显示的文本，优先使用 fieldValue，如果没有则使用 fieldName
 const displayText = computed(() => {
   return props.node.attrs.fieldValue || props.node.attrs.fieldName
@@ -45,7 +56,9 @@ const displayText = computed(() => {
 const handleClick = (event) => {
   event.stopPropagation()
   props.editor.commands.focus()
-  props.editor.commands.setNodeSelection(props.getPos())
+  const pos = props.getPos()
+  console.log('FieldNodeView: 点击字段节点, pos:', pos, 'fieldName:', props.node.attrs.fieldName)
+  props.editor.commands.setNodeSelection(pos)
 }
 
 const handleDragStart = (event) => {
@@ -94,6 +107,7 @@ const handleDragEnd = () => {
 
 <style scoped>
 .field-node-wrapper {
+  position: relative;
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
@@ -124,6 +138,11 @@ const handleDragEnd = () => {
   gap: 0;
   color: inherit;
   font-weight: normal;
+}
+
+/* 有下划线时的样式 */
+.field-node-wrapper.has-underline .field-node-content .field-name {
+  text-decoration: underline;
 }
 
 .field-node-wrapper.has-value .field-icon {

@@ -99,12 +99,31 @@
             @select="handleComponentSelect"
             @deselect="handleComponentDeselect"
             @drop="handleCanvasDrop"
+            @field-node-click="handleFieldNodeClick"
           />
         </div>
 
         <div class="property-panel" :class="{ 'panel-collapsed': rightPanelCollapsed }" v-show="!isPreviewMode">
           <div class="panel-content">
-          <div v-if="selectedComponent" class="property-content">
+          <!-- 字段节点属性 -->
+          <div v-if="selectedFieldNode" class="property-content">
+            <h4>字段属性</h4>
+            <el-form label-position="top" label-width="100%" size="small">
+              <el-form-item label="字段名称">
+                <span>{{ selectedFieldNode.attrs.fieldName }}</span>
+              </el-form-item>
+              <el-form-item label="下划线">
+                <el-switch 
+                  v-model="selectedFieldNodeUnderline" 
+                  @change="handleFieldNodeUnderlineChange"
+                  active-text="开启"
+                  inactive-text="关闭"
+                />
+              </el-form-item>
+            </el-form>
+          </div>
+          <!-- 组件属性 -->
+          <div v-else-if="selectedComponent" class="property-content">
             <h4>属性设置</h4>
             <el-form label-position="top" label-width="100%" size="small">
               <el-form-item label="组件类型">
@@ -141,7 +160,7 @@
             </el-form>
           </div>
           <div v-else class="property-empty">
-            请选择一个组件进行编辑
+            请选择一个组件或字段进行编辑
           </div>
           </div>
         </div>
@@ -169,6 +188,8 @@ const emit = defineEmits(['save'])
 const templateName = ref(DEFAULT_TEMPLATE_NAME)
 const templateCanvasRef = ref(null)
 const selectedComponent = ref(null)
+const selectedFieldNode = ref(null)
+const selectedFieldNodeUnderline = ref(false)
 const scale = ref(1)
 const draggingData = ref(null)
 const currentTemplateId = ref(null)
@@ -223,6 +244,29 @@ const addPage = () => {
 // 处理标签点击事件
 const handleTabClick = () => {
   selectedComponent.value = null
+}
+
+// 处理字段节点点击
+const handleFieldNodeClick = (detail) => {
+  selectedFieldNode.value = detail
+  selectedFieldNodeUnderline.value = detail?.attrs?.underline || false
+  selectedComponent.value = null
+  console.log('点击字段节点:', detail)
+}
+
+// 处理字段节点下划线变化
+const handleFieldNodeUnderlineChange = (value) => {
+  selectedFieldNodeUnderline.value = value
+  if (selectedFieldNode.value && selectedFieldNode.value.editor) {
+    const { tr } = selectedFieldNode.value.editor.state
+    const pos = selectedFieldNode.value.pos
+    if (pos !== undefined && pos >= 0) {
+      tr.setNodeAttribute(pos, 'underline', value)
+      selectedFieldNode.value.editor.view.dispatch(tr)
+      // 更新本地状态
+      selectedFieldNode.value.attrs.underline = value
+    }
+  }
 }
 
 // 删除页面
@@ -358,6 +402,7 @@ const handleCanvasDrop = ({ type, data, x, y }) => {
 
 const handleComponentSelect = (component) => {
   selectedComponent.value = component
+  selectedFieldNode.value = null
 }
 
 const handleComponentDeselect = () => {

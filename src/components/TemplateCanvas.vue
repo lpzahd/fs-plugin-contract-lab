@@ -31,6 +31,7 @@
           @select="selectComponent"
           @update="updateComponent"
           @delete="deleteComponent"
+          @field-node-click="handleFieldNodeClick"
         />
       </template>
     </div>
@@ -65,7 +66,8 @@ const emit = defineEmits([
   'update:components',
   'select',
   'deselect',
-  'drop'
+  'drop',
+  'field-node-click'
 ])
 
 const canvasRef = ref(null)
@@ -157,6 +159,11 @@ const deleteComponent = (id) => {
     selectedComponent.value = null
     emit('deselect')
   }
+}
+
+const handleFieldNodeClick = (detail) => {
+  console.log('TemplateCanvas: 收到字段节点点击:', detail?.attrs?.fieldName)
+  emit('field-node-click', detail)
 }
 
 const handleDrop = (event) => {

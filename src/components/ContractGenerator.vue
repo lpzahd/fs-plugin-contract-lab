@@ -284,11 +284,22 @@ const processFieldTextContent = (content) => {
       // 对于字段节点，如果有实际数据值，直接转换为普通文本节点
       const fieldValue = getFieldValue(node.attrs.fieldId)
       if (fieldValue) {
+        // 检查是否需要下划线
+        const underline = node.attrs?.underline || false
         // 转换为普通文本节点，这样可以正常换行
-        return [{
-          type: 'text',
-          text: fieldValue
-        }]
+        if (underline) {
+          // 如果有下划线，使用带有下划线样式的文本
+          return [{
+            type: 'text',
+            text: fieldValue,
+            marks: [{ type: 'underline' }]
+          }]
+        } else {
+          return [{
+            type: 'text',
+            text: fieldValue
+          }]
+        }
       } else {
         // 没有数据值时，保留为字段节点（占位符）
         return [{

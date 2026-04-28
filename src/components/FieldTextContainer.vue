@@ -13,6 +13,7 @@
         :editable="editable"
         @field-inserted="handleFieldInserted"
         @field-deleted="handleFieldDeleted"
+        @field-node-click="handleFieldNodeClick"
       />
     </div>
     
@@ -55,7 +56,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['select', 'update', 'delete'])
+const emit = defineEmits(['select', 'update', 'delete', 'field-node-click'])
 
 const editorRef = ref(null)
 const isDragging = ref(false)
@@ -268,6 +269,12 @@ const handleFieldInserted = (field) => {
 const handleFieldDeleted = (field) => {
   // 字段删除后的处理
   console.log('字段已删除:', field)
+}
+
+// 处理字段节点点击
+const handleFieldNodeClick = (detail) => {
+  console.log('FieldTextContainer: 收到字段节点点击:', detail?.attrs?.fieldName)
+  emit('field-node-click', detail)
 }
 
 // 暴露方法

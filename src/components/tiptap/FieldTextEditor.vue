@@ -1,11 +1,13 @@
 <template>
   <div
+    ref="editorContainerRef"
     class="field-text-editor"
     :class="{ 'is-editable': editable, 'is-dragging-over': isDraggingOver }"
     @dragover="handleDragOver"
     @dragenter="handleDragEnter"
     @dragleave="handleDragLeave"
     @drop="handleDrop"
+    @field-node-click="handleFieldNodeClick"
   >
     <editor-content :editor="editor" class="editor-content" />
   </div>
@@ -15,6 +17,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
+import Underline from '@tiptap/extension-underline'
 import FieldNode from './FieldNode'
 import { ElMessage } from 'element-plus'
 import { FieldType } from '../../config/tableConfig'
@@ -33,7 +36,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'field-inserted', 'field-deleted'])
+const emit = defineEmits(['update:modelValue', 'field-inserted', 'field-deleted', 'field-node-click'])
 
 const editor = ref(null)
 const isDraggingOver = ref(false)
@@ -53,6 +56,7 @@ onMounted(() => {
         horizontalRule: false,
         hardBreak: false,
       }),
+      Underline,
       FieldNode,
     ],
     content: props.modelValue,
@@ -62,7 +66,22 @@ onMounted(() => {
       emit('update:modelValue', json)
     },
     onSelectionUpdate: ({ editor }) => {
-      // 选区更新时的处理
+      // 选区更新时检查是否选中了字段节点
+      const { selection } = editor.state
+      // 检查是否是节点选择
+      if (selection.node) {
+        const node = selection.node
+        if (node.type.name === 'fieldNode') {
+          const pos = editor.state.selection.from
+          console.log('FieldTextEditor: 检测到字段节点选中:', node.attrs.fieldName)
+          emit('field-node-click', {
+            node: node,
+            pos: pos,
+            attrs: node.attrs,
+            editor: editor
+          })
+        }
+      }
     },
   })
 
