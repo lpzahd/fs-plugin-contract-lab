@@ -635,7 +635,8 @@ const loadTableData = async (tableId) => {
           .map(field => ({
             id: field.id,
             name: field.name,
-            type: field.type
+            type: field.type,
+            field: field  // 保存原始字段对象，用于获取 cell
           }))
       }
       
@@ -643,22 +644,22 @@ const loadTableData = async (tableId) => {
       const pageResult = await table.getRecords({ viewId: gridViewId })
       if (pageResult && Array.isArray(pageResult.records)) {
         const records = pageResult.records
-        tableData.value = records.map(record => {
+        tableData.value = await Promise.all(records.map(async record => {
           const data = {
             // 添加记录id，用于唯一标识一条记录
             id: record.id || record.recordId || `record_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
           }
-          availableFields.value.forEach(field => {
+          for (const field of availableFields.value) {
             if (typeof record.getCellValue === 'function') {
               const value = record.getCellValue(field.id)
-              data[field.id] = processFieldValue(field.type, value)
+              data[field.id] = processFieldValue(field.type, value, field.field)
             } else if (record.fields && record.fields[field.id]) {
               const fieldValue = record.fields[field.id]
-              data[field.id] = processFieldValue(field.type, fieldValue)
+              data[field.id] = processFieldValue(field.type, fieldValue, field.field)
             }
-          })
+          }
           return data
-        })
+        }))
       }
     }
   } catch (error) {
