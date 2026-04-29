@@ -276,10 +276,10 @@ const getFieldName = (fieldId) => {
 // 递归处理字段文本内容中的字段节点
 const processFieldTextContent = (content) => {
   if (!content || !Array.isArray(content)) return content
-  
+
   return content.flatMap(node => {
     if (!node) return [node]
-    
+
     if (node.type === 'fieldNode' && node.attrs?.fieldId) {
       // 对于字段节点，如果有实际数据值，直接转换为普通文本节点
       const fieldValue = getFieldValue(node.attrs.fieldId)
@@ -321,6 +321,53 @@ const processFieldTextContent = (content) => {
   })
 }
 
+// 递归处理表格内容中的字段节点
+const processTableContent = (content) => {
+  if (!content || !Array.isArray(content)) return content
+
+  return content.map(node => {
+    if (!node) return node
+
+    if (node.type === 'fieldNode' && node.attrs?.fieldId) {
+      // 对于字段节点，如果有实际数据值，直接转换为普通文本节点
+      const fieldValue = getFieldValue(node.attrs.fieldId)
+      if (fieldValue) {
+        // 检查是否需要下划线
+        const underline = node.attrs?.underline || false
+        // 转换为普通文本节点，这样可以正常换行
+        if (underline) {
+          return {
+            type: 'text',
+            text: fieldValue,
+            marks: [{ type: 'underline' }]
+          }
+        } else {
+          return {
+            type: 'text',
+            text: fieldValue
+          }
+        }
+      } else {
+        // 没有数据值时，保留为字段节点（占位符）
+        return {
+          ...node,
+          attrs: {
+            ...node.attrs,
+            fieldValue: ''
+          }
+        }
+      }
+    } else if (node.content && Array.isArray(node.content)) {
+      // 递归处理子节点
+      return {
+        ...node,
+        content: processTableContent(node.content)
+      }
+    }
+    return node
+  })
+}
+
 const previewComponents = computed(() => {
   const pages = selectedTemplate.value?.pages || []
   // 从所有页面中获取组件
@@ -350,6 +397,20 @@ const previewComponents = computed(() => {
       // 对于字段文本容器组件，处理其内容中的字段节点
       if (component.content && typeof component.content === 'object') {
         const processedContent = processFieldTextContent(component.content.content || [])
+        return {
+          ...component,
+          content: {
+            ...component.content,
+            content: processedContent
+          }
+        }
+      } else {
+        return component
+      }
+    } else if (component.type === 'tableContainer') {
+      // 对于表格容器组件，处理其内容中的字段节点
+      if (component.content && typeof component.content === 'object') {
+        const processedContent = processTableContent(component.content.content || [])
         return {
           ...component,
           content: {
@@ -398,6 +459,20 @@ const currentPageComponents = computed(() => {
       // 对于字段文本容器组件，处理其内容中的字段节点
       if (component.content && typeof component.content === 'object') {
         const processedContent = processFieldTextContent(component.content.content || [])
+        return {
+          ...component,
+          content: {
+            ...component.content,
+            content: processedContent
+          }
+        }
+      } else {
+        return component
+      }
+    } else if (component.type === 'tableContainer') {
+      // 对于表格容器组件，处理其内容中的字段节点
+      if (component.content && typeof component.content === 'object') {
+        const processedContent = processTableContent(component.content.content || [])
         return {
           ...component,
           content: {
