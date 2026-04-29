@@ -51,7 +51,8 @@ const componentTypes = {
       type: 'divider',
       width: 700,
       height: 1,
-      color: '#000000'
+      color: '#000000',
+      dashed: false
     },
     icon: 'Minus'
   }

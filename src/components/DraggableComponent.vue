@@ -231,11 +231,23 @@ const textStyle = computed(() => ({
   wordWrap: 'break-word'
 }))
 
-const dividerStyle = computed(() => ({
-  width: '100%',
-  height: `${(props.component.height || 1) * props.pageScale}px`,
-  backgroundColor: props.component.color || '#000000'
-}))
+const dividerStyle = computed(() => {
+  const height = (props.component.height || 1) * props.pageScale
+  const color = props.component.color || '#000000'
+  if (props.component.dashed) {
+    return {
+      width: '100%',
+      height: `${height}px`,
+      background: `repeating-linear-gradient(to right, ${color}, ${color} 12px, transparent 12px, transparent 24px)`
+    }
+  } else {
+    return {
+      width: '100%',
+      height: `${height}px`,
+      backgroundColor: color
+    }
+  }
+})
 
 watch(localContent, (newVal) => {
   if (props.component.type === 'image') {

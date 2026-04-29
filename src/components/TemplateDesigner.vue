@@ -157,6 +157,9 @@
               <el-form-item label="高度">
                 <el-input-number v-model="selectedComponent.height" :min="selectedComponent.type === 'divider' ? 1 : 30" />
               </el-form-item>
+              <el-form-item v-if="selectedComponent.type === 'divider'" label="虚线">
+                <el-switch v-model="selectedComponent.dashed" active-text="开启" inactive-text="关闭" />
+              </el-form-item>
             </el-form>
           </div>
           <div v-else class="property-empty">
