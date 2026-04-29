@@ -429,23 +429,130 @@ const addComponent = (type, x, y) => {
     return
   }
   
-  const defaultProps = getComponentDefaultProps(type)
-  const width = defaultProps.width || 200
-  const height = defaultProps.height || 100
-  
-  const newComponent = {
-    id: Date.now().toString(),
-    type: type,
-    x: Math.max(0, Math.min(x, A4_WIDTH - width)),
-    y: Math.max(0, Math.min(y, A4_HEIGHT - height)),
-    ...defaultProps
+  if (type === 'tableContainer') {
+    // 弹出对话框让用户输入行数和列数
+    ElMessageBox.prompt(
+      '请输入表格的行数和列数（格式：行数x列数）',
+      '创建表格',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        inputValue: '3x3',
+        inputValidator: (value) => {
+          const match = value.match(/^(\d+)x(\d+)$/)
+          if (!match) {
+            return '请输入正确格式，如：3x3'
+          }
+          const rows = parseInt(match[1])
+          const cols = parseInt(match[2])
+          if (rows < 1 || rows > 20) {
+            return '行数应在1-20之间'
+          }
+          if (cols < 1 || cols > 20) {
+            return '列数应在1-20之间'
+          }
+          return true
+        }
+      }
+    ).then(({ value }) => {
+      const match = value.match(/^(\d+)x(\d+)$/)
+      const rows = parseInt(match[1])
+      const cols = parseInt(match[2])
+      
+      const defaultProps = getComponentDefaultProps(type)
+      const width = defaultProps.width || 600
+      const height = defaultProps.height || 200
+      
+      // 生成表格内容
+      const tableContent = generateTableContent(rows, cols)
+      
+      const newComponent = {
+        id: Date.now().toString(),
+        type: type,
+        x: Math.max(0, Math.min(x, A4_WIDTH - width)),
+        y: Math.max(0, Math.min(y, A4_HEIGHT - height)),
+        ...defaultProps,
+        content: tableContent
+      }
+      
+      currentPage.value.components.push(newComponent)
+      setTimeout(() => {
+        selectedComponent.value = newComponent
+      }, 0)
+    }).catch(() => {
+      // 用户取消
+    })
+  } else {
+    const defaultProps = getComponentDefaultProps(type)
+    const width = defaultProps.width || 200
+    const height = defaultProps.height || 100
+    
+    const newComponent = {
+      id: Date.now().toString(),
+      type: type,
+      x: Math.max(0, Math.min(x, A4_WIDTH - width)),
+      y: Math.max(0, Math.min(y, A4_HEIGHT - height)),
+      ...defaultProps
+    }
+    
+    currentPage.value.components.push(newComponent)
+    setTimeout(() => {
+      selectedComponent.value = newComponent
+    }, 0)
+  }
+}
+
+// 生成表格内容
+const generateTableContent = (rows, cols) => {
+  const tableContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'table',
+        content: []
+      }
+    ]
   }
   
-  currentPage.value.components.push(newComponent)
-  // 延迟设置选中组件，确保DOM已经更新
-  setTimeout(() => {
-    selectedComponent.value = newComponent
-  }, 0)
+  // 创建表头行
+  const headerRow = {
+    type: 'tableRow',
+    content: []
+  }
+  for (let i = 0; i < cols; i++) {
+    headerRow.content.push({
+      type: 'tableHeader',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: ' ' }]
+        }
+      ]
+    })
+  }
+  tableContent.content[0].content.push(headerRow)
+  
+  // 创建数据行
+  for (let i = 0; i < rows - 1; i++) {
+    const row = {
+      type: 'tableRow',
+      content: []
+    }
+    for (let j = 0; j < cols; j++) {
+      row.content.push({
+        type: 'tableCell',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: ' ' }]
+          }
+        ]
+      })
+    }
+    tableContent.content[0].content.push(row)
+  }
+  
+  return tableContent
 }
 
 const addFieldComponent = (field, x, y) => {

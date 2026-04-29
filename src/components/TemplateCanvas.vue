@@ -12,7 +12,7 @@
     >
       <template v-for="component in components" :key="component.id">
         <DraggableComponent
-          v-if="component.type !== 'fieldTextContainer'"
+          v-if="component.type !== 'fieldTextContainer' && component.type !== 'tableContainer'"
           :component="component"
           :is-selected="selectedComponent?.id === component.id"
           :get-field-name="getFieldName"
@@ -23,7 +23,7 @@
           @delete="deleteComponent"
         />
         <FieldTextContainer
-          v-else
+          v-else-if="component.type === 'fieldTextContainer'"
           :component="component"
           :is-selected="selectedComponent?.id === component.id"
           :editable="editable"
@@ -32,6 +32,16 @@
           @update="updateComponent"
           @delete="deleteComponent"
           @field-node-click="handleFieldNodeClick"
+        />
+        <TableContainer
+          v-else-if="component.type === 'tableContainer'"
+          :component="component"
+          :is-selected="selectedComponent?.id === component.id"
+          :editable="editable"
+          :page-scale="pageScale"
+          @select="selectComponent"
+          @update="updateComponent"
+          @delete="deleteComponent"
         />
       </template>
     </div>
@@ -42,6 +52,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import DraggableComponent from './DraggableComponent.vue'
 import FieldTextContainer from './FieldTextContainer.vue'
+import TableContainer from './TableContainer.vue'
 
 const props = defineProps({
   components: {

@@ -1,0 +1,512 @@
+<template>
+  <div
+    ref="editorContainerRef"
+    class="table-editor"
+    :class="{ 'is-editable': editable, 'is-dragging-over': isDraggingOver }"
+    @dragover="handleDragOver"
+    @dragenter="handleDragEnter"
+    @dragleave="handleDragLeave"
+    @drop="handleDrop"
+    @contextmenu.prevent="handleContextMenu"
+  >
+    <editor-content :editor="editor" class="editor-content" />
+    
+    <!-- 右键菜单 -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div 
+          v-if="contextMenuVisible" 
+          class="context-menu"
+          :style="contextMenuStyle"
+        >
+          <div class="context-menu-header">表格操作</div>
+          <div class="context-menu-body">
+            <div class="context-menu-item" @click="insertRowAbove">
+              <el-icon class="menu-icon"><Plus /></el-icon>
+              <span>在上方插入行</span>
+            </div>
+            <div class="context-menu-item" @click="insertRowBelow">
+              <el-icon class="menu-icon"><Plus /></el-icon>
+              <span>在下方插入行</span>
+            </div>
+            <div class="context-menu-item" @click="insertColumnLeft">
+              <el-icon class="menu-icon"><Plus /></el-icon>
+              <span>在左侧插入列</span>
+            </div>
+            <div class="context-menu-item" @click="insertColumnRight">
+              <el-icon class="menu-icon"><Plus /></el-icon>
+              <span>在右侧插入列</span>
+            </div>
+            <div class="context-menu-divider"></div>
+            <div class="context-menu-item" @click="mergeCells">
+              <el-icon class="menu-icon"><DataAnalysis /></el-icon>
+              <span>合并单元格</span>
+            </div>
+            <div class="context-menu-item" @click="splitCell">
+              <el-icon class="menu-icon"><Link /></el-icon>
+              <span>拆分单元格</span>
+            </div>
+            <div class="context-menu-divider"></div>
+            <div class="context-menu-item danger" @click="deleteRow">
+              <el-icon class="menu-icon"><Delete /></el-icon>
+              <span>删除行</span>
+            </div>
+            <div class="context-menu-item danger" @click="deleteColumn">
+              <el-icon class="menu-icon"><Delete /></el-icon>
+              <span>删除列</span>
+            </div>
+            <div class="context-menu-item danger" @click="deleteTable">
+              <el-icon class="menu-icon"><Delete /></el-icon>
+              <span>删除表格</span>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+  </div>
+</template>
+
+<script setup>
+import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import { Editor, EditorContent } from '@tiptap/vue-3'
+import StarterKit from '@tiptap/starter-kit'
+import Underline from '@tiptap/extension-underline'
+import { Table } from '@tiptap/extension-table'
+import { Plus, Delete, DataAnalysis, Link } from '@element-plus/icons-vue'
+import { TableCell } from '@tiptap/extension-table-cell'
+import { TableHeader } from '@tiptap/extension-table-header'
+import { TableRow } from '@tiptap/extension-table-row'
+import FieldNode from './FieldNode'
+
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    default: () => ({
+      type: 'doc',
+      content: [],
+    }),
+  },
+  editable: {
+    type: Boolean,
+    default: true,
+  },
+})
+
+const emit = defineEmits(['update:modelValue', 'field-inserted'])
+
+const editor = ref(null)
+const isDraggingOver = ref(false)
+const draggedField = ref(null)
+const contextMenuVisible = ref(false)
+const contextMenuPosition = ref({ x: 0, y: 0 })
+
+const contextMenuStyle = computed(() => ({
+  left: `${contextMenuPosition.value.x}px`,
+  top: `${contextMenuPosition.value.y}px`,
+}))
+
+// 初始化编辑器
+onMounted(() => {
+  editor.value = new Editor({
+    extensions: [
+      StarterKit.configure({
+        heading: false,
+        bulletList: false,
+        orderedList: false,
+        listItem: false,
+        blockquote: false,
+        codeBlock: false,
+        horizontalRule: false,
+        hardBreak: false,
+      }),
+      Underline,
+      Table.configure({
+        resizable: true,
+        allowTableNodeSelection: true,
+      }),
+      TableRow,
+      TableHeader,
+      TableCell,
+      FieldNode,
+    ],
+    content: props.modelValue,
+    editable: props.editable,
+    onUpdate: ({ editor }) => {
+      const json = editor.getJSON()
+      emit('update:modelValue', json)
+    },
+  })
+
+  const editorElement = document.querySelector('.table-editor')
+  if (editorElement) {
+    editorElement.addEventListener('field-drag-start', handleFieldDragStart)
+    editorElement.addEventListener('field-drag-end', handleFieldDragEnd)
+  }
+})
+
+onBeforeUnmount(() => {
+  const editorElement = document.querySelector('.table-editor')
+  if (editorElement) {
+    editorElement.removeEventListener('field-drag-start', handleFieldDragStart)
+    editorElement.removeEventListener('field-drag-end', handleFieldDragEnd)
+  }
+
+  if (editor.value) {
+    editor.value.destroy()
+  }
+})
+
+watch(() => props.editable, (newValue) => {
+  if (editor.value) {
+    editor.value.setEditable(newValue)
+  }
+})
+
+watch(() => props.modelValue, (newValue) => {
+  if (editor.value && JSON.stringify(newValue) !== JSON.stringify(editor.value.getJSON())) {
+    editor.value.commands.setContent(newValue, false)
+  }
+}, { deep: true })
+
+const handleFieldDragStart = (event) => {
+  draggedField.value = event.detail
+}
+
+const handleFieldDragEnd = () => {
+  draggedField.value = null
+  isDraggingOver.value = false
+}
+
+const handleDragOver = (event) => {
+  if (!props.editable) return
+  
+  event.preventDefault()
+  event.stopPropagation()
+  
+  isDraggingOver.value = true
+  event.dataTransfer.dropEffect = 'move'
+}
+
+const handleDragEnter = (event) => {
+  if (!props.editable) return
+  
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+const handleDragLeave = (event) => {
+  event.preventDefault()
+  event.stopPropagation()
+  
+  const rect = event.currentTarget.getBoundingClientRect()
+  if (
+    event.clientX <= rect.left ||
+    event.clientX >= rect.right ||
+    event.clientY <= rect.top ||
+    event.clientY >= rect.bottom
+  ) {
+    isDraggingOver.value = false
+  }
+}
+
+const handleDrop = (event) => {
+  if (!props.editable) return
+  
+  event.preventDefault()
+  event.stopPropagation()
+  
+  isDraggingOver.value = false
+  
+  const fieldName = event.dataTransfer.getData('fieldName')
+  const fieldType = event.dataTransfer.getData('fieldType')
+  
+  if (fieldName && editor.value) {
+    editor.value.commands.insertContent({
+      type: 'fieldNode',
+      attrs: {
+        fieldName: fieldName,
+        fieldType: fieldType,
+        underline: false,
+      },
+    })
+    
+    emit('field-inserted', { fieldName, fieldType })
+  }
+}
+
+const handleContextMenu = (event) => {
+  if (!props.editable) return
+  
+  // 计算菜单位置，避免超出视口
+  const menuWidth = 180
+  const menuHeight = 260
+  
+  let x = event.clientX
+  let y = event.clientY
+  
+  // 检查右侧边界
+  if (x + menuWidth > window.innerWidth) {
+    x = window.innerWidth - menuWidth - 10
+  }
+  
+  // 检查底部边界
+  if (y + menuHeight > window.innerHeight) {
+    y = window.innerHeight - menuHeight - 10
+  }
+  
+  // 确保不小于最小位置
+  x = Math.max(10, x)
+  y = Math.max(10, y)
+  
+  contextMenuPosition.value = { x, y }
+  contextMenuVisible.value = true
+  
+  document.addEventListener('click', closeContextMenu)
+}
+
+const closeContextMenu = () => {
+  contextMenuVisible.value = false
+  document.removeEventListener('click', closeContextMenu)
+}
+
+const insertRowAbove = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().addRowBefore().run()
+  }
+  closeContextMenu()
+}
+
+const insertRowBelow = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().addRowAfter().run()
+  }
+  closeContextMenu()
+}
+
+const insertColumnLeft = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().addColumnBefore().run()
+  }
+  closeContextMenu()
+}
+
+const insertColumnRight = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().addColumnAfter().run()
+  }
+  closeContextMenu()
+}
+
+const deleteRow = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().deleteRow().run()
+  }
+  closeContextMenu()
+}
+
+const deleteColumn = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().deleteColumn().run()
+  }
+  closeContextMenu()
+}
+
+const deleteTable = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().deleteTable().run()
+  }
+  closeContextMenu()
+}
+
+const mergeCells = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().mergeCells().run()
+  }
+  closeContextMenu()
+}
+
+const splitCell = () => {
+  if (editor.value && editor.value.isActive('table')) {
+    editor.value.chain().focus().splitCell().run()
+  }
+  closeContextMenu()
+}
+</script>
+
+<style scoped>
+.table-editor {
+  width: 100%;
+  height: 100%;
+  min-height: 100px;
+  padding: 8px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px dashed #d9d9d9;
+  position: relative;
+  overflow: hidden;
+}
+
+.table-editor.is-editable {
+  border-style: solid;
+  border-color: #409eff;
+}
+
+.table-editor.is-dragging-over {
+  background-color: #e6f7ff;
+  border-color: #1890ff;
+}
+
+.editor-content {
+  width: 100%;
+  height: 100%;
+  min-height: 80px;
+  outline: none;
+}
+
+.editor-content :deep(table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 4px 0;
+  table-layout: fixed;
+}
+
+.editor-content :deep(th),
+.editor-content :deep(td) {
+  border: 1px solid #d9d9d9;
+  padding: 6px 8px;
+  min-width: 60px;
+  vertical-align: top;
+  position: relative;
+}
+
+.editor-content :deep(th) {
+  background-color: #fafafa;
+  font-weight: bold;
+}
+
+.editor-content :deep(td) {
+  background-color: #fff;
+}
+
+/* 列宽拖拽手柄 */
+.editor-content :deep(.table-column-resize-handle) {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: col-resize;
+  background-color: transparent;
+  z-index: 10;
+}
+
+.editor-content :deep(.table-column-resize-handle:hover) {
+  background-color: #409eff;
+}
+
+.editor-content :deep(.table-column-resize-handle.dragging) {
+  background-color: #409eff;
+  width: 2px;
+}
+
+/* 多选单元格样式 */
+.editor-content :deep(th.selected, td.selected) {
+  background-color: #e6f7ff !important;
+}
+
+.editor-content :deep(th.cell-selected-start, td.cell-selected-start) {
+  background-color: #91caff !important;
+}
+
+.editor-content :deep(th.cell-selected-end, td.cell-selected-end) {
+  background-color: #91caff !important;
+}
+
+/* 单元格选中高亮 */
+.editor-content :deep(.selectedCell) {
+  background-color: #e6f7ff !important;
+}
+
+/* 表格节点选中样式 */
+.editor-content :deep(.tableNodeSelected) {
+  outline: 2px solid #409eff;
+  outline-offset: 2px;
+}
+
+/* 拖拽列宽时的样式 */
+.editor-content :deep(.column-resizing) {
+  cursor: col-resize;
+}
+
+.editor-content :deep(.column-resizing td),
+.editor-content :deep(.column-resizing th) {
+  cursor: col-resize;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 9999;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  min-width: 180px;
+  overflow: hidden;
+}
+
+.context-menu-header {
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #409eff 0%, #67c23a 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.context-menu-body {
+  padding: 4px 0;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #303133;
+  transition: all 0.2s ease;
+}
+
+.context-menu-item:hover {
+  background-color: #f5f7fa;
+}
+
+.context-menu-item.danger {
+  color: #f56c6c;
+}
+
+.context-menu-item.danger:hover {
+  background-color: #fef0f0;
+}
+
+.context-menu-item .menu-icon {
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.context-menu-divider {
+  height: 1px;
+  background-color: #e4e7ed;
+  margin: 6px 0;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: scale(0.95) translateY(-5px);
+}
+</style>

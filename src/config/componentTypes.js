@@ -53,9 +53,22 @@ const componentTypes = {
       height: 1,
       color: '#000000',
       dashed: false,
-      dashedWidth: 12
+      dashedWidth: 2
     },
     icon: 'Minus'
+  },
+  tableContainer: {
+    name: '表格',
+    defaultProps: {
+      type: 'tableContainer',
+      width: 700,
+      height: 300,
+      content: null,
+      fontSize: 14,
+      fontWeight: 'normal',
+      textAlign: 'left'
+    },
+    icon: 'Table'
   }
 }
 
