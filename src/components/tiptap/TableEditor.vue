@@ -8,6 +8,7 @@
     @dragleave="handleDragLeave"
     @drop="handleDrop"
     @contextmenu.prevent="handleContextMenu"
+    @field-node-click="handleFieldNodeClick"
   >
     <editor-content :editor="editor" class="editor-content" />
     
@@ -77,6 +78,8 @@ import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
 import { TableRow } from '@tiptap/extension-table-row'
 import FieldNode from './FieldNode'
+import { FieldType } from '../../config/tableConfig'
+import { ElMessage } from 'element-plus'
 
 const props = defineProps({
   modelValue: {
@@ -92,7 +95,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'field-inserted'])
+const emit = defineEmits(['update:modelValue', 'field-inserted', 'field-node-click'])
 
 const editor = ref(null)
 const isDraggingOver = ref(false)
@@ -135,6 +138,24 @@ onMounted(() => {
       const json = editor.getJSON()
       emit('update:modelValue', json)
     },
+    onSelectionUpdate: ({ editor }) => {
+      const { selection } = editor.state
+      console.log('TableEditor onSelectionUpdate:', selection)
+      if (selection.node) {
+        const node = selection.node
+        console.log('TableEditor: 选中节点类型:', node.type.name)
+        if (node.type.name === 'fieldNode') {
+          const pos = editor.state.selection.from
+          console.log('TableEditor: 检测到字段节点选中:', node.attrs)
+          emit('field-node-click', {
+            node: node,
+            pos: pos,
+            attrs: node.attrs,
+            editor: editor
+          })
+        }
+      }
+    },
   })
 
   const editorElement = document.querySelector('.table-editor')
@@ -167,6 +188,11 @@ watch(() => props.modelValue, (newValue) => {
     editor.value.commands.setContent(newValue, false)
   }
 }, { deep: true })
+
+const handleFieldNodeClick = (detail) => {
+  console.log('TableEditor handleFieldNodeClick:', detail)
+  emit('field-node-click', detail)
+}
 
 const handleFieldDragStart = (event) => {
   draggedField.value = event.detail
@@ -210,27 +236,69 @@ const handleDragLeave = (event) => {
 }
 
 const handleDrop = (event) => {
-  if (!props.editable) return
+  if (!props.editable || !editor.value) return
   
   event.preventDefault()
   event.stopPropagation()
   
   isDraggingOver.value = false
   
-  const fieldName = event.dataTransfer.getData('fieldName')
-  const fieldType = event.dataTransfer.getData('fieldType')
+  const fieldData = event.dataTransfer.getData('application/json')
+  if (!fieldData) return
   
-  if (fieldName && editor.value) {
-    editor.value.commands.insertContent({
-      type: 'fieldNode',
-      attrs: {
-        fieldName: fieldName,
-        fieldType: fieldType,
-        underline: false,
-      },
-    })
+  try {
+    const data = JSON.parse(fieldData)
     
-    emit('field-inserted', { fieldName, fieldType })
+    // 计算放置位置
+    const editorView = editor.value.view
+    const coords = { left: event.clientX, top: event.clientY }
+    const pos = editorView.posAtCoords(coords)
+    
+    if (pos) {
+      // 确保编辑器获得焦点
+      editor.value.commands.focus()
+      
+      if (data.type === 'field') {
+        // 从侧边栏拖入的新字段
+        // 不允许图片字段拖入到表格中
+        if (data.field.type === FieldType.Attachment) {
+          ElMessage.warning('表格不支持图片字段')
+          return
+        }
+        editor.value.commands.insertContentAt(pos.pos, {
+          type: 'fieldNode',
+          attrs: {
+            fieldId: data.field.id,
+            fieldName: data.field.name,
+            fieldType: data.field.type,
+            underline: false,
+          },
+        })
+        emit('field-inserted', data.field)
+      } else if (data.type === 'internalField') {
+        // 内部拖拽重排
+        console.log('TableEditor: 处理内部字段拖拽重排', data)
+        // 获取原位置并删除原位置的字段节点
+        const from = data.from
+        const node = editor.value.state.doc.nodeAt(from)
+        if (node) {
+          const to = from + node.nodeSize
+          editor.value.commands.deleteRange({ from, to })
+        }
+        // 在新位置插入字段节点
+        editor.value.commands.insertContentAt(pos.pos, {
+          type: 'fieldNode',
+          attrs: {
+            fieldId: data.fieldId,
+            fieldName: data.fieldName,
+            fieldType: data.fieldType,
+            underline: false,
+          },
+        })
+      }
+    }
+  } catch (e) {
+    console.error('TableEditor: 处理放置失败:', e)
   }
 }
 
@@ -373,8 +441,9 @@ const splitCell = () => {
 .editor-content :deep(th),
 .editor-content :deep(td) {
   border: 1px solid #d9d9d9;
-  padding: 6px 8px;
+  padding: 12px 8px;
   min-width: 60px;
+  min-height: 40px;
   vertical-align: top;
   position: relative;
 }

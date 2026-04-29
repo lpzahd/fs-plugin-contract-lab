@@ -42,6 +42,7 @@
           @select="selectComponent"
           @update="updateComponent"
           @delete="deleteComponent"
+          @field-node-click="handleFieldNodeClick"
         />
       </template>
     </div>
@@ -173,7 +174,9 @@ const deleteComponent = (id) => {
 }
 
 const handleFieldNodeClick = (detail) => {
-  console.log('TemplateCanvas: 收到字段节点点击:', detail?.attrs?.fieldName)
+  console.log('TemplateCanvas handleFieldNodeClick called, detail:', detail)
+  console.log('TemplateCanvas detail.attrs:', detail?.attrs)
+  console.log('TemplateCanvas detail.node:', detail?.node)
   emit('field-node-click', detail)
 }
 

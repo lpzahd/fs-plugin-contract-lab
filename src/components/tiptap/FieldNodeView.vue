@@ -83,7 +83,7 @@ const handleDragStart = (event) => {
   event.dataTransfer.effectAllowed = 'move'
   
   // 通知父组件开始拖拽
-  const editorElement = props.editor.view.dom.closest('.field-text-editor')
+  const editorElement = props.editor.view.dom.closest('.field-text-editor, .table-editor')
   if (editorElement) {
     editorElement.dispatchEvent(new CustomEvent('field-drag-start', {
       detail: fieldData,
@@ -96,7 +96,7 @@ const handleDragEnd = () => {
   isDragging.value = false
   
   // 通知父组件结束拖拽
-  const editorElement = props.editor.view.dom.closest('.field-text-editor')
+  const editorElement = props.editor.view.dom.closest('.field-text-editor, .table-editor')
   if (editorElement) {
     editorElement.dispatchEvent(new CustomEvent('field-drag-end', {
       bubbles: true,

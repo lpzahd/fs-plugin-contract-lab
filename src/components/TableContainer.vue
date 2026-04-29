@@ -12,6 +12,7 @@
         v-model="content"
         :editable="editable"
         @field-inserted="handleFieldInserted"
+        @field-node-click="handleFieldNodeClick"
       />
     </div>
     
@@ -54,7 +55,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['select', 'update', 'delete'])
+const emit = defineEmits(['select', 'update', 'delete', 'field-node-click'])
 
 const editorRef = ref(null)
 const isDragging = ref(false)
@@ -259,6 +260,12 @@ const deleteComponent = () => {
 // 处理字段插入
 const handleFieldInserted = (field) => {
   console.log('字段已插入表格:', field)
+}
+
+// 处理字段节点点击
+const handleFieldNodeClick = (detail) => {
+  console.log('TableContainer handleFieldNodeClick:', detail)
+  emit('field-node-click', detail)
 }
 
 // 暴露方法

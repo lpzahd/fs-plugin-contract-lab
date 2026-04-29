@@ -61,8 +61,8 @@ const componentTypes = {
     name: '表格',
     defaultProps: {
       type: 'tableContainer',
-      width: 700,
-      height: 300,
+      width: 600,
+      height: 180,
       content: null,
       fontSize: 14,
       fontWeight: 'normal',
