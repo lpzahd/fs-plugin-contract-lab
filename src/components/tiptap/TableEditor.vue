@@ -9,6 +9,7 @@
     @drop="handleDrop"
     @contextmenu.prevent="handleContextMenu"
     @field-node-click="handleFieldNodeClick"
+    @mousedown="handleColumnResizeStart"
   >
     <editor-content :editor="editor" class="editor-content" />
     
@@ -201,6 +202,13 @@ const handleFieldDragStart = (event) => {
 const handleFieldDragEnd = () => {
   draggedField.value = null
   isDraggingOver.value = false
+}
+
+// 处理列宽拖拽开始，阻止事件冒泡
+const handleColumnResizeStart = (event) => {
+  if (event.target.classList.contains('column-resize-handle')) {
+    event.stopPropagation()
+  }
 }
 
 const handleDragOver = (event) => {
@@ -437,13 +445,12 @@ const splitCell = () => {
   margin: 4px 0;
   table-layout: fixed;
 }
-
 .editor-content :deep(th),
 .editor-content :deep(td) {
   border: 1px solid #d9d9d9;
   padding: 12px 8px;
-  min-width: 60px;
-  min-height: 40px;
+  min-width: 1em;
+  box-sizing: border-box;
   vertical-align: top;
   position: relative;
 }
@@ -458,24 +465,38 @@ const splitCell = () => {
 }
 
 /* 列宽拖拽手柄 */
-.editor-content :deep(.table-column-resize-handle) {
+.editor-content :deep(.column-resize-handle) {
   position: absolute;
-  right: 0;
+  right: -2px;
   top: 0;
-  bottom: 0;
+  bottom: -2px;
   width: 4px;
   cursor: col-resize;
-  background-color: transparent;
+  pointer-events: none;
+  background-color: #409eff;
   z-index: 10;
+  opacity: 0;
 }
 
-.editor-content :deep(.table-column-resize-handle:hover) {
-  background-color: #409eff;
+.editor-content :deep(.column-resize-handle:hover) {
+  opacity: 1;
 }
 
-.editor-content :deep(.table-column-resize-handle.dragging) {
+.editor-content :deep(.column-resize-handle.dragging) {
   background-color: #409eff;
+  opacity: 1;
   width: 2px;
+}
+
+/* 鼠标悬停在单元格上时显示拖拽手柄 */
+.editor-content :deep(td:hover .column-resize-handle),
+.editor-content :deep(th:hover .column-resize-handle) {
+  opacity: 0.5;
+}
+
+.editor-content :deep(td:hover .column-resize-handle:hover),
+.editor-content :deep(th:hover .column-resize-handle:hover) {
+  opacity: 1;
 }
 
 /* 多选单元格样式 */
@@ -578,4 +599,5 @@ const splitCell = () => {
   opacity: 0;
   transform: scale(0.95) translateY(-5px);
 }
+
 </style>
