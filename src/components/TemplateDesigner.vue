@@ -29,7 +29,7 @@
       <div class="sidebar-collapse-btn sidebar-collapse-btn-left" :class="{ 'is-collapsed': leftPanelCollapsed }" @click="leftPanelCollapsed = !leftPanelCollapsed" title="折叠组件库" v-show="!isPreviewMode">
         <el-icon class="collapse-icon"><CaretLeft /></el-icon>
       </div>
-      <div class="designer-main">
+      <div class="designer-main" :class="{ 'is-preview-mode': isPreviewMode }">
         <div class="component-panel" :class="{ 'panel-collapsed': leftPanelCollapsed }" v-show="!isPreviewMode">
           <div class="panel-content">
           <h4>组件库</h4>
@@ -152,10 +152,10 @@
                 </el-button>
               </el-form-item>
               <el-form-item label="宽度">
-                <el-input-number v-model="selectedComponent.width" :min="50" />
+                <el-input-number v-model="selectedComponent.width" :min="selectedComponent.type === 'divider' ? 20 : 50" />
               </el-form-item>
               <el-form-item label="高度">
-                <el-input-number v-model="selectedComponent.height" :min="30" />
+                <el-input-number v-model="selectedComponent.height" :min="selectedComponent.type === 'divider' ? 1 : 30" />
               </el-form-item>
             </el-form>
           </div>
@@ -176,7 +176,7 @@
 import { ref, reactive, computed, defineExpose, onMounted, watch } from 'vue'
 import DraggableComponent from './DraggableComponent.vue'
 import TemplateCanvas from './TemplateCanvas.vue'
-import { Document, Picture, DataAnalysis, Plus, Close } from '@element-plus/icons-vue'
+import { Document, Picture, DataAnalysis, Plus, Close, Minus } from '@element-plus/icons-vue'
 import { DEFAULT_TEMPLATE_NAME } from '../config/constants'
 import { getAllComponentTypes, getComponentDefaultProps, isValidComponentType } from '../config/componentTypes'
 import { getFieldComponentType, getFieldComponentDefaultProps, isValidFieldComponentType } from '../config/fieldComponentTypes'
@@ -207,7 +207,8 @@ const currentPageIndex = ref(0)
 // 图标映射
 const iconMap = {
   Document,
-  Picture
+  Picture,
+  Minus
 }
 
 // 组件类型名称映射
@@ -318,23 +319,26 @@ const deletePage = (index) => {
 
 
 
-// 监听预览模式变化，打印画布容器宽度
+// 监听预览模式变化，处理画布滚动位置
 watch(() => isPreviewMode.value, (newVal) => {
-  // 保存当前滚动位置
   const canvasContainer = document.querySelector('.template-canvas');
-  const scrollLeft = canvasContainer ? canvasContainer.scrollLeft : 0;
-  const scrollTop = canvasContainer ? canvasContainer.scrollTop : 0;
+  if (!canvasContainer) return;
   
-  // 延迟获取容器宽度，确保DOM已经更新
-  setTimeout(() => {
-    if (canvasContainer) {
-      // console.log('TemplateDesigner - 画布容器宽度:', canvasContainer.clientWidth);
-      // console.log('TemplateDesigner - 画布容器高度:', canvasContainer.clientHeight);
-      // 恢复滚动位置
-      canvasContainer.scrollLeft = scrollLeft;
-      canvasContainer.scrollTop = scrollTop;
-    }
-  }, 0);
+  if (newVal) {
+    // 切换到预览模式时，保存当前滚动位置
+    const scrollLeft = canvasContainer.scrollLeft;
+    const scrollTop = canvasContainer.scrollTop;
+    
+    // 使用多次 requestAnimationFrame 确保 DOM 完全更新
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        // 恢复滚动位置
+        canvasContainer.scrollLeft = scrollLeft;
+        canvasContainer.scrollTop = scrollTop;
+      });
+    });
+  }
+  // 切换回编辑模式时，不需要特殊处理，因为布局会自动恢复
 })
 
 // 监听面板折叠状态变化，更新画布大小
@@ -787,15 +791,7 @@ defineExpose({
 }
 
 
-/* 预览模式下的画布容器 */
-.designer-main:has(.component-panel[style*="display: none"]) {
-  justify-content: center;
-}
-
-.designer-main:has(.component-panel[style*="display: none"]) .template-canvas-container {
-  flex: none;
-  padding: 0;
-}
+/* 预览模式下的画布容器 - 保持与编辑模式一致的布局 */
 
 .component-list {
   display: flex;

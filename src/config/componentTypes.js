@@ -44,6 +44,16 @@ const componentTypes = {
       textAlign: 'left'
     },
     icon: 'Document'
+  },
+  divider: {
+    name: '分割线',
+    defaultProps: {
+      type: 'divider',
+      width: 400,
+      height: 1,
+      color: '#000000'
+    },
+    icon: 'Minus'
   }
 }
 

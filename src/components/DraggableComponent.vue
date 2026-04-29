@@ -58,6 +58,9 @@
           </div>
         </template>
       </div>
+      <div v-else-if="component.type === 'divider'" class="divider-content">
+        <div class="divider-line" :style="dividerStyle"></div>
+      </div>
     </div>
     
     <div v-if="editable && component.boundField" class="field-label">
@@ -207,11 +210,14 @@ const A4_WIDTH = 794
 const A4_HEIGHT = 1123
 const MAX_IMAGE_SIZE = 100 * 1024 * 1024 // 100MB
 
+// 边框宽度固定为 8px（左右/上下各4px）
+const BORDER_WIDTH = 8
+
 const componentStyle = computed(() => ({
   left: `${props.component.x * props.pageScale}px`,
   top: `${props.component.y * props.pageScale}px`,
-  width: `${props.component.width * props.pageScale}px`,
-  height: `${props.component.height * props.pageScale}px`
+  width: `${(props.component.width + BORDER_WIDTH) * props.pageScale}px`,
+  height: `${(props.component.height + BORDER_WIDTH) * props.pageScale}px`
 }))
 
 const textStyle = computed(() => ({
@@ -223,6 +229,12 @@ const textStyle = computed(() => ({
   lineHeight: '1.5',
   whiteSpace: 'pre-wrap',
   wordWrap: 'break-word'
+}))
+
+const dividerStyle = computed(() => ({
+  width: '100%',
+  height: `${(props.component.height || 1) * props.pageScale}px`,
+  backgroundColor: props.component.color || '#000000'
 }))
 
 watch(localContent, (newVal) => {
@@ -348,8 +360,11 @@ const handleResize = (e) => {
       break
   }
   
-  newWidth = Math.max(50, newWidth)
-  newHeight = Math.max(30, newHeight)
+  // 根据组件类型设置不同的最小尺寸限制
+  const minWidth = props.component.type === 'divider' ? 20 : 50
+  const minHeight = props.component.type === 'divider' ? 1 : 30
+  newWidth = Math.max(minWidth, newWidth)
+  newHeight = Math.max(minHeight, newHeight)
   newX = Math.max(0, Math.min(newX, A4_WIDTH - newWidth))
   newY = Math.max(0, Math.min(newY, A4_HEIGHT - newHeight))
   
@@ -537,7 +552,6 @@ const handleClick = (e) => {
 .component-content {
   width: 100%;
   height: 100%;
-  padding: 0;
   box-sizing: border-box;
 }
 
@@ -551,7 +565,7 @@ const handleClick = (e) => {
 .text-display {
   width: 100%;
   height: 100%;
-  padding: 16px;
+  padding: 8px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -567,6 +581,7 @@ const handleClick = (e) => {
 .image-content {
   width: 100%;
   height: 100%;
+  padding: 8px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -816,5 +831,18 @@ const handleClick = (e) => {
 .placeholder-text {
   font-size: 14px;
   color: #909399;
+}
+
+.divider-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.divider-line {
+  border-radius: 1px;
+  width: 100%;
 }
 </style>
