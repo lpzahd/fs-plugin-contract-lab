@@ -234,11 +234,12 @@ const textStyle = computed(() => ({
 const dividerStyle = computed(() => {
   const height = (props.component.height || 1) * props.pageScale
   const color = props.component.color || '#000000'
+  const dashedWidth = props.component.dashedWidth || 12
   if (props.component.dashed) {
     return {
       width: '100%',
       height: `${height}px`,
-      background: `repeating-linear-gradient(to right, ${color}, ${color} 12px, transparent 12px, transparent 24px)`
+      background: `repeating-linear-gradient(to right, ${color}, ${color} ${dashedWidth}px, transparent ${dashedWidth}px, transparent ${dashedWidth * 2}px)`
     }
   } else {
     return {

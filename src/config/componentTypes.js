@@ -52,7 +52,8 @@ const componentTypes = {
       width: 700,
       height: 1,
       color: '#000000',
-      dashed: false
+      dashed: false,
+      dashedWidth: 12
     },
     icon: 'Minus'
   }

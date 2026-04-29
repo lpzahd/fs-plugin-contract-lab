@@ -160,6 +160,12 @@
               <el-form-item v-if="selectedComponent.type === 'divider'" label="虚线">
                 <el-switch v-model="selectedComponent.dashed" active-text="开启" inactive-text="关闭" />
               </el-form-item>
+              <el-form-item v-if="selectedComponent.type === 'divider'" label="虚线宽度">
+                <el-input-number v-model="selectedComponent.dashedWidth" :min="1" :max="100" />
+              </el-form-item>
+              <el-form-item v-if="selectedComponent.type === 'divider'" label="颜色">
+                <el-color-picker v-model="selectedComponent.color" show-alpha />
+              </el-form-item>
             </el-form>
           </div>
           <div v-else class="property-empty">
@@ -219,6 +225,7 @@ const getComponentTypeName = (type) => {
   const typeMap = {
     text: '文本框',
     image: '图片',
+    divider: '分割线',
     fieldText: '文本字段',
     fieldImage: '图片字段',
     fieldTextContainer: '字段文本容器'
