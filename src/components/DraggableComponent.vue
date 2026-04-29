@@ -565,7 +565,7 @@ const handleClick = (e) => {
 .text-display {
   width: 100%;
   height: 100%;
-  padding: 8px;
+  padding: 16px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -573,7 +573,7 @@ const handleClick = (e) => {
 .field-text-content {
   width: 100%;
   height: 100%;
-  padding: 8px;
+  padding: 16px;
   box-sizing: border-box;
   overflow: hidden;
 }

@@ -5,7 +5,7 @@ const componentTypes = {
     defaultProps: {
       type: 'text',
       width: 200,
-      height: 56,
+      height: 52,
       content: '请输入文本',
       fontSize: 14,
       fontWeight: 'normal',
@@ -49,7 +49,7 @@ const componentTypes = {
     name: '分割线',
     defaultProps: {
       type: 'divider',
-      width: 400,
+      width: 700,
       height: 1,
       color: '#000000'
     },

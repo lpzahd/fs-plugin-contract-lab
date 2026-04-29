@@ -6,8 +6,8 @@ const fieldComponentTypes = {
     name: '文本字段',
     defaultProps: {
       type: 'fieldText',
-      width: 200,
-      height: 100,
+      width: 160,
+      height: 52,
       content: '',
       fontSize: 14,
       fontWeight: 'normal',
