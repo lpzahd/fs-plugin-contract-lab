@@ -49,6 +49,37 @@
               <span>拆分单元格</span>
             </div>
             <div class="context-menu-divider"></div>
+            <div class="context-menu-item" @click="alignLeft">
+              <el-icon class="menu-icon"><ArrowLeft /></el-icon>
+              <span>左对齐</span>
+            </div>
+            <div class="context-menu-item" @click="alignCenter">
+              <el-icon class="menu-icon"><Minus /></el-icon>
+              <span>居中对齐</span>
+            </div>
+            <div class="context-menu-item" @click="alignRight">
+              <el-icon class="menu-icon"><ArrowRight /></el-icon>
+              <span>右对齐</span>
+            </div>
+            <div class="context-menu-divider"></div>
+            <div class="context-menu-item" @click="toggleBold">
+              <el-icon class="menu-icon"><DataAnalysis /></el-icon>
+              <span>加粗</span>
+            </div>
+            <div class="context-menu-item" @click="showFontSizeMenu = !showFontSizeMenu">
+              <el-icon class="menu-icon"><Link /></el-icon>
+              <span>字体大小</span>
+              <el-icon class="menu-arrow"><ArrowRight /></el-icon>
+            </div>
+            <div v-if="showFontSizeMenu" class="font-size-submenu">
+              <div class="font-size-item" @click="setFontSize('12px')">12px</div>
+              <div class="font-size-item" @click="setFontSize('14px')">14px</div>
+              <div class="font-size-item" @click="setFontSize('16px')">16px</div>
+              <div class="font-size-item" @click="setFontSize('18px')">18px</div>
+              <div class="font-size-item" @click="setFontSize('20px')">20px</div>
+              <div class="font-size-item" @click="setFontSize('24px')">24px</div>
+            </div>
+            <div class="context-menu-divider"></div>
             <div class="context-menu-item danger" @click="deleteRow">
               <el-icon class="menu-icon"><Delete /></el-icon>
               <span>删除行</span>
@@ -74,10 +105,13 @@ import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import { Table } from '@tiptap/extension-table'
-import { Plus, Delete, DataAnalysis, Link } from '@element-plus/icons-vue'
-import { TableCell } from '@tiptap/extension-table-cell'
-import { TableHeader } from '@tiptap/extension-table-header'
+import { Plus, Delete, DataAnalysis, Link, ArrowLeft, ArrowRight, Minus } from '@element-plus/icons-vue'
+import { CustomTableHeader } from './extensions/CustomTableHeader'
 import { TableRow } from '@tiptap/extension-table-row'
+import TextStyle from '@tiptap/extension-text-style'
+import Bold from '@tiptap/extension-bold'
+import { CustomTableCell } from './extensions/CustomTableCell'
+import { FontSize } from './extensions/FontSize'
 import FieldNode from './FieldNode'
 import { FieldType } from '../../config/tableConfig'
 import { ElMessage } from 'element-plus'
@@ -103,6 +137,7 @@ const isDraggingOver = ref(false)
 const draggedField = ref(null)
 const contextMenuVisible = ref(false)
 const contextMenuPosition = ref({ x: 0, y: 0 })
+const showFontSizeMenu = ref(false)
 
 const contextMenuStyle = computed(() => ({
   left: `${contextMenuPosition.value.x}px`,
@@ -129,8 +164,11 @@ onMounted(() => {
         allowTableNodeSelection: true,
       }),
       TableRow,
-      TableHeader,
-      TableCell,
+      CustomTableHeader,
+      CustomTableCell,
+      TextStyle,
+      FontSize,
+      Bold,
       FieldNode,
     ],
     content: props.modelValue,
@@ -407,6 +445,54 @@ const splitCell = () => {
   }
   closeContextMenu()
 }
+
+// 设置单元格对齐（同时支持 tableCell 和 tableHeader）
+const setAlign = (align) => {
+  if (editor.value && editor.value.isActive('table')) {
+    console.log('TableEditor: 设置单元格对齐', align)
+    editor.value.chain().focus()
+      .updateAttributes('tableCell', { align })
+      .updateAttributes('tableHeader', { align })
+      .run()
+  }
+  closeContextMenu()
+}
+
+// 文本左对齐
+const alignLeft = () => {
+  setAlign('left')
+}
+
+// 文本居中对齐
+const alignCenter = () => {
+  setAlign('center')
+}
+
+// 文本右对齐
+const alignRight = () => {
+  setAlign('right')
+}
+
+// 切换加粗
+const toggleBold = () => {
+  if (editor.value) {
+    console.log('TableEditor: 切换加粗')
+    editor.value.chain().focus().toggleBold().run()
+  }
+  closeContextMenu()
+}
+
+// 设置字体大小
+const setFontSize = (size) => {
+  if (editor.value) {
+    console.log('TableEditor: 设置字体大小', size)
+    editor.value.chain().focus()
+      .setMark('textStyle', { fontSize: size })
+      .run()
+  }
+  showFontSizeMenu.value = false
+  closeContextMenu()
+}
 </script>
 
 <style scoped>
@@ -458,6 +544,12 @@ const splitCell = () => {
 .editor-content :deep(th) {
   background-color: #fafafa;
   font-weight: bold;
+}
+
+/* 加粗样式 */
+.editor-content :deep(strong),
+.editor-content :deep(b) {
+  font-weight: 700 !important;
 }
 
 .editor-content :deep(td) {
@@ -587,6 +679,29 @@ const splitCell = () => {
   height: 1px;
   background-color: #e4e7ed;
   margin: 6px 0;
+}
+
+.context-menu-item .menu-arrow {
+  margin-left: auto;
+  font-size: 12px;
+  color: #909399;
+}
+
+.font-size-submenu {
+  padding: 4px 0;
+  background-color: #fafafa;
+}
+
+.font-size-item {
+  padding: 6px 20px;
+  font-size: 13px;
+  color: #303133;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.font-size-item:hover {
+  background-color: #e6f7ff;
 }
 
 .fade-enter-active,
