@@ -526,14 +526,14 @@ const setFontSize = (size) => {
   padding: 8px;
   box-sizing: border-box;
   background: #fff;
-  border: 1px dashed #d9d9d9;
+  border: 1px solid #d9d9d9;
   position: relative;
   overflow: hidden;
 }
 
 .table-editor.is-editable {
   border-style: solid;
-  border-color: #409eff;
+  border-color: #d9d9d9;
 }
 
 .table-editor.is-dragging-over {

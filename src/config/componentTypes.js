@@ -45,18 +45,6 @@ const componentTypes = {
     },
     icon: 'Document'
   },
-  divider: {
-    name: '分割线',
-    defaultProps: {
-      type: 'divider',
-      width: 700,
-      height: 1,
-      color: '#000000',
-      dashed: false,
-      dashedWidth: 2
-    },
-    icon: 'Minus'
-  },
   tableContainer: {
     name: '表格',
     defaultProps: {
@@ -68,7 +56,19 @@ const componentTypes = {
       fontWeight: 'normal',
       textAlign: 'left'
     },
-    icon: 'Table'
+    icon: 'Grid'
+  },
+  divider: {
+    name: '分割线',
+    defaultProps: {
+      type: 'divider',
+      width: 700,
+      height: 1,
+      color: '#000000',
+      dashed: false,
+      dashedWidth: 2
+    },
+    icon: 'Minus'
   }
 }
 

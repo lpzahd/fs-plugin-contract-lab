@@ -185,7 +185,7 @@
 import { ref, reactive, computed, defineExpose, onMounted, watch } from 'vue'
 import DraggableComponent from './DraggableComponent.vue'
 import TemplateCanvas from './TemplateCanvas.vue'
-import { Document, Picture, DataAnalysis, Plus, Close, Minus } from '@element-plus/icons-vue'
+import { Document, Picture, DataAnalysis, Plus, Close, Minus, Grid } from '@element-plus/icons-vue'
 import { DEFAULT_TEMPLATE_NAME } from '../config/constants'
 import { getAllComponentTypes, getComponentDefaultProps, isValidComponentType } from '../config/componentTypes'
 import { getFieldComponentType, getFieldComponentDefaultProps, isValidFieldComponentType } from '../config/fieldComponentTypes'
@@ -217,7 +217,8 @@ const currentPageIndex = ref(0)
 const iconMap = {
   Document,
   Picture,
-  Minus
+  Minus,
+  Grid
 }
 
 // 组件类型名称映射
@@ -228,7 +229,8 @@ const getComponentTypeName = (type) => {
     divider: '分割线',
     fieldText: '文本字段',
     fieldImage: '图片字段',
-    fieldTextContainer: '字段文本容器'
+    fieldTextContainer: '字段文本容器',
+    tableContainer: '表格'
   }
   return typeMap[type] || type
 }
