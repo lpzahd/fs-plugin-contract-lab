@@ -50,7 +50,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import DraggableComponent from './DraggableComponent.vue'
 import FieldTextContainer from './FieldTextContainer.vue'
 import TableContainer from './TableContainer.vue'
@@ -86,6 +86,7 @@ const canvasRef = ref(null)
 const selectedComponent = ref(null)
 const draggingData = ref(null)
 const containerWidth = ref(800)
+const resizeObserver = ref(null)
 
 const A4_WIDTH = 794
 const A4_HEIGHT = 1123
@@ -123,19 +124,29 @@ const pageStyle = computed(() => {
 })
 
 onMounted(() => {
-  // 立即更新容器宽度
-  updateContainerWidth()
-  
-  // 延迟再次更新，确保 DOM 已经完全渲染
-  setTimeout(() => {
+  // 使用 nextTick 确保 DOM 已更新
+  nextTick(() => {
     updateContainerWidth()
-  }, 100)
+    
+    // 创建 ResizeObserver 来持续监测容器尺寸变化
+    if (canvasRef.value) {
+      resizeObserver.value = new ResizeObserver(() => {
+        updateContainerWidth()
+      })
+      resizeObserver.value.observe(canvasRef.value)
+    }
+  })
   
   window.addEventListener('resize', updateContainerWidth)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateContainerWidth)
+  // 清理 ResizeObserver
+  if (resizeObserver.value) {
+    resizeObserver.value.disconnect()
+    resizeObserver.value = null
+  }
 })
 
 const handleCanvasClick = () => {
@@ -174,9 +185,9 @@ const deleteComponent = (id) => {
 }
 
 const handleFieldNodeClick = (detail) => {
-  console.log('TemplateCanvas handleFieldNodeClick called, detail:', detail)
-  console.log('TemplateCanvas detail.attrs:', detail?.attrs)
-  console.log('TemplateCanvas detail.node:', detail?.node)
+  // console.log('TemplateCanvas handleFieldNodeClick called, detail:', detail)
+  // console.log('TemplateCanvas detail.attrs:', detail?.attrs)
+  // console.log('TemplateCanvas detail.node:', detail?.node)
   emit('field-node-click', detail)
 }
 

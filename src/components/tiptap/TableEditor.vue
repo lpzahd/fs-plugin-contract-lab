@@ -526,7 +526,7 @@ const setFontSize = (size) => {
   padding: 8px;
   box-sizing: border-box;
   background: #fff;
-  border: 1px solid #d9d9d9;
+  border: 1px solid transparent;
   position: relative;
   overflow: hidden;
 }
