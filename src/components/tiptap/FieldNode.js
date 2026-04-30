@@ -13,11 +13,13 @@ export const FieldNode = Node.create({
 
   inline: true,
 
-  atom: true,
+  atom: false,
 
   selectable: true,
 
   draggable: false,
+
+  marks: 'bold underline',
 
   addAttributes() {
     return {

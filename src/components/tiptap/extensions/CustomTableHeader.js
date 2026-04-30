@@ -5,8 +5,8 @@ export const CustomTableHeader = TableHeader.extend({
     return {
       ...this.parent?.(),
       align: {
-        default: 'center',
-        parseHTML: el => el.style.textAlign || 'center',
+        default: 'left',
+        parseHTML: el => el.style.textAlign || 'left',
         renderHTML: attrs => {
           return attrs.align
             ? { style: `text-align: ${attrs.align}` }

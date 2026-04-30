@@ -332,20 +332,25 @@ const processTableContent = (content) => {
       // 对于字段节点，如果有实际数据值，直接转换为普通文本节点
       const fieldValue = getFieldValue(node.attrs.fieldId)
       if (fieldValue) {
-        // 检查是否需要下划线
+        // 检查是否需要下划线（从属性中获取）
         const underline = node.attrs?.underline || false
-        // 转换为普通文本节点，这样可以正常换行
+        // 检查是否有加粗标记（从 marks 中获取）
+        const hasBold = node.marks?.some(mark => mark.type === 'bold') || false
+        
+        // 收集需要应用的标记
+        const marks = []
         if (underline) {
-          return {
-            type: 'text',
-            text: fieldValue,
-            marks: [{ type: 'underline' }]
-          }
-        } else {
-          return {
-            type: 'text',
-            text: fieldValue
-          }
+          marks.push({ type: 'underline' })
+        }
+        if (hasBold) {
+          marks.push({ type: 'bold' })
+        }
+        
+        // 转换为普通文本节点，这样可以正常换行
+        return {
+          type: 'text',
+          text: fieldValue,
+          marks: marks.length > 0 ? marks : undefined
         }
       } else {
         // 没有数据值时，保留为字段节点（占位符）

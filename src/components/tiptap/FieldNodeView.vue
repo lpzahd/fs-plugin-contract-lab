@@ -6,7 +6,8 @@
       'is-selected': selected, 
       'is-dragging': isDragging,
       'has-value': hasFieldValue,
-      'has-underline': hasUnderline
+      'has-underline': hasUnderline,
+      'has-bold': hasBold
     }"
     @dragstart="handleDragStart"
     @dragend="handleDragEnd"
@@ -36,6 +37,11 @@ const selected = computed(() => props.selected)
 // 判断是否有字段值
 const hasFieldValue = computed(() => {
   return Boolean(props.node.attrs.fieldValue)
+})
+
+// 判断是否有加粗标记
+const hasBold = computed(() => {
+  return props.node.marks.some(mark => mark.type.name === 'bold')
 })
 
 // 获取下划线属性
@@ -186,5 +192,10 @@ const handleDragEnd = () => {
 
 .field-name {
   font-weight: 400;
+}
+
+/* 加粗样式 */
+.field-node-wrapper.has-bold .field-node-content .field-name {
+  font-weight: 700 !important;
 }
 </style>

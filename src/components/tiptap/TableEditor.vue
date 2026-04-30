@@ -88,10 +88,10 @@
               <el-icon class="menu-icon"><Delete /></el-icon>
               <span>删除列</span>
             </div>
-            <div class="context-menu-item danger" @click="deleteTable">
+            <!-- <div class="context-menu-item danger" @click="deleteTable">
               <el-icon class="menu-icon"><Delete /></el-icon>
               <span>删除表格</span>
-            </div>
+            </div> -->
           </div>
         </div>
       </Transition>
@@ -323,7 +323,6 @@ const handleDrop = (event) => {
         emit('field-inserted', data.field)
       } else if (data.type === 'internalField') {
         // 内部拖拽重排
-        console.log('TableEditor: 处理内部字段拖拽重排', data)
         // 获取原位置并删除原位置的字段节点
         const from = data.from
         const node = editor.value.state.doc.nodeAt(from)
@@ -425,12 +424,12 @@ const deleteColumn = () => {
   closeContextMenu()
 }
 
-const deleteTable = () => {
-  if (editor.value && editor.value.isActive('table')) {
-    editor.value.chain().focus().deleteTable().run()
-  }
-  closeContextMenu()
-}
+// const deleteTable = () => {
+//   if (editor.value && editor.value.isActive('table')) {
+//     editor.value.chain().focus().deleteTable().run()
+//   }
+//   closeContextMenu()
+// }
 
 const mergeCells = () => {
   if (editor.value && editor.value.isActive('table')) {
@@ -449,7 +448,6 @@ const splitCell = () => {
 // 设置单元格对齐（同时支持 tableCell 和 tableHeader）
 const setAlign = (align) => {
   if (editor.value && editor.value.isActive('table')) {
-    console.log('TableEditor: 设置单元格对齐', align)
     editor.value.chain().focus()
       .updateAttributes('tableCell', { align })
       .updateAttributes('tableHeader', { align })
@@ -476,7 +474,34 @@ const alignRight = () => {
 // 切换加粗
 const toggleBold = () => {
   if (editor.value) {
-    console.log('TableEditor: 切换加粗')
+    const { selection } = editor.value.state
+    const { $from, from, empty } = selection
+
+    // 检查是否选中了单个 fieldNode
+    if (!empty) {
+      const node = $from.nodeAfter
+      if (node && node.type.name === 'fieldNode') {
+        // 检查是否已有 bold 标记
+        const hasBold = node.marks.some(mark => mark.type.name === 'bold')
+        const to = from + node.nodeSize
+        
+        if (hasBold) {
+          // 移除 bold 标记
+          editor.value.view.dispatch(
+            editor.value.state.tr.removeMark(from, to, editor.value.schema.marks.bold)
+          )
+        } else {
+          // 添加 bold 标记
+          editor.value.view.dispatch(
+            editor.value.state.tr.addMark(from, to, editor.value.schema.marks.bold.create())
+          )
+        }
+        closeContextMenu()
+        return
+      }
+    }
+
+    // 默认行为
     editor.value.chain().focus().toggleBold().run()
   }
   closeContextMenu()
@@ -485,7 +510,6 @@ const toggleBold = () => {
 // 设置字体大小
 const setFontSize = (size) => {
   if (editor.value) {
-    console.log('TableEditor: 设置字体大小', size)
     editor.value.chain().focus()
       .setMark('textStyle', { fontSize: size })
       .run()
@@ -549,6 +573,11 @@ const setFontSize = (size) => {
 /* 加粗样式 */
 .editor-content :deep(strong),
 .editor-content :deep(b) {
+  font-weight: 700 !important;
+}
+
+/* FieldNode 加粗样式 */
+.editor-content :deep(.field-node-wrapper.has-bold .field-node-content .field-name) {
   font-weight: 700 !important;
 }
 
