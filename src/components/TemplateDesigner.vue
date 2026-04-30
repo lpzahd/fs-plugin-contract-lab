@@ -463,7 +463,11 @@ const addComponent = (type, x, y) => {
       
       const defaultProps = getComponentDefaultProps(type)
       const width = defaultProps.width || 600
-      const height = defaultProps.height || 200
+      
+      // 根据行数动态计算高度：表头约32px，每行约28px，加上边距
+      const rowHeight = 40
+      const dy = 44
+      const height = dy + rows * rowHeight
       
       // 生成表格内容
       const tableContent = generateTableContent(rows, cols)
@@ -474,6 +478,8 @@ const addComponent = (type, x, y) => {
         x: Math.max(0, Math.min(x, A4_WIDTH - width)),
         y: Math.max(0, Math.min(y, A4_HEIGHT - height)),
         ...defaultProps,
+        width,
+        height,
         content: tableContent
       }
       

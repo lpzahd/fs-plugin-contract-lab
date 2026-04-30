@@ -522,7 +522,7 @@ const setFontSize = (size) => {
 .table-editor {
   width: 100%;
   height: 100%;
-  min-height: 100px;
+  min-height: 20px;
   padding: 8px;
   box-sizing: border-box;
   background: #fff;
