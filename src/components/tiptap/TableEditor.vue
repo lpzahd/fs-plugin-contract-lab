@@ -66,18 +66,10 @@
               <el-icon class="menu-icon"><DataAnalysis /></el-icon>
               <span>加粗</span>
             </div>
-            <div class="context-menu-item" @click="showFontSizeMenu = !showFontSizeMenu">
+            <div class="context-menu-item has-submenu" @click.stop="showFontSizeMenu = !showFontSizeMenu">
               <el-icon class="menu-icon"><Link /></el-icon>
               <span>字体大小</span>
               <el-icon class="menu-arrow"><ArrowRight /></el-icon>
-            </div>
-            <div v-if="showFontSizeMenu" class="font-size-submenu">
-              <div class="font-size-item" @click="setFontSize('12px')">12px</div>
-              <div class="font-size-item" @click="setFontSize('14px')">14px</div>
-              <div class="font-size-item" @click="setFontSize('16px')">16px</div>
-              <div class="font-size-item" @click="setFontSize('18px')">18px</div>
-              <div class="font-size-item" @click="setFontSize('20px')">20px</div>
-              <div class="font-size-item" @click="setFontSize('24px')">24px</div>
             </div>
             <div class="context-menu-divider"></div>
             <div class="context-menu-item danger" @click="deleteRow">
@@ -92,6 +84,14 @@
               <el-icon class="menu-icon"><Delete /></el-icon>
               <span>删除表格</span>
             </div> -->
+          </div>
+          <div v-if="showFontSizeMenu" class="font-size-submenu">
+            <div class="font-size-item" @click.stop="setFontSize('12px')" :style="{ fontSize: '12px' }">12px</div>
+            <div class="font-size-item" @click.stop="setFontSize('14px')" :style="{ fontSize: '14px' }">14px</div>
+            <div class="font-size-item" @click.stop="setFontSize('16px')" :style="{ fontSize: '16px' }">16px</div>
+            <div class="font-size-item" @click.stop="setFontSize('18px')" :style="{ fontSize: '18px' }">18px</div>
+            <div class="font-size-item" @click.stop="setFontSize('20px')" :style="{ fontSize: '20px' }">20px</div>
+            <div class="font-size-item" @click.stop="setFontSize('24px')" :style="{ fontSize: '24px' }">24px</div>
           </div>
         </div>
       </Transition>
@@ -179,10 +179,8 @@ onMounted(() => {
     },
     onSelectionUpdate: ({ editor }) => {
       const { selection } = editor.state
-      console.log('TableEditor onSelectionUpdate:', selection)
       if (selection.node) {
         const node = selection.node
-        console.log('TableEditor: 选中节点类型:', node.type.name)
         if (node.type.name === 'fieldNode') {
           const pos = editor.state.selection.from
           console.log('TableEditor: 检测到字段节点选中:', node.attrs)
@@ -229,7 +227,6 @@ watch(() => props.modelValue, (newValue) => {
 }, { deep: true })
 
 const handleFieldNodeClick = (detail) => {
-  console.log('TableEditor handleFieldNodeClick:', detail)
   emit('field-node-click', detail)
 }
 
@@ -352,7 +349,7 @@ const handleContextMenu = (event) => {
   
   // 计算菜单位置，避免超出视口
   const menuWidth = 180
-  const menuHeight = 260
+  const menuHeight = 380 // 包含字体大小子菜单的最大高度
   
   let x = event.clientX
   let y = event.clientY
@@ -362,9 +359,11 @@ const handleContextMenu = (event) => {
     x = window.innerWidth - menuWidth - 10
   }
   
-  // 检查底部边界
+  // 检查底部边界，如果超出则向上展开（菜单顶部对齐点击位置）
   if (y + menuHeight > window.innerHeight) {
-    y = window.innerHeight - menuHeight - 10
+    y = event.clientY - menuHeight
+    // 确保不小于最小位置
+    y = Math.max(10, y)
   }
   
   // 确保不小于最小位置
@@ -662,7 +661,7 @@ const setFontSize = (size) => {
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   min-width: 180px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .context-menu-header {
@@ -717,8 +716,17 @@ const setFontSize = (size) => {
 }
 
 .font-size-submenu {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(20%);
   padding: 4px 0;
-  background-color: #fafafa;
+  background-color: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  min-width: 100px;
+  z-index: 10000;
 }
 
 .font-size-item {
