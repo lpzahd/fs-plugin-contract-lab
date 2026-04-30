@@ -168,7 +168,7 @@ onMounted(() => {
       CustomTableCell,
       TextStyle,
       FontSize,
-      Bold,
+      // Bold,
       FieldNode,
     ],
     content: props.modelValue,

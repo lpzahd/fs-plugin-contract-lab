@@ -63,7 +63,6 @@ const handleClick = (event) => {
   event.stopPropagation()
   props.editor.commands.focus()
   const pos = props.getPos()
-  console.log('FieldNodeView: 点击字段节点, pos:', pos, 'fieldName:', props.node.attrs.fieldName)
   props.editor.commands.setNodeSelection(pos)
 }
 
